@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Color Hints: The Letter With No Name</title>
+<style>
+@font-face{font-family:Chewy;src:url(chewy.woff2)}@font-face{font-family:Grand;src:url(grandstander.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#cfecfa;color:#1d1d1b;font:600 1.1rem/1.45 Grand,sans-serif;text-align:center}
+header{padding:28px 16px 8px}h1{font:400 clamp(2rem,8vw,3.6rem)/1.05 Chewy,sans-serif;margin:0 0 10px}p{max-width:34rem;margin:0 auto 10px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-width:1100px;margin:auto;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer}main button{display:flex;flex-direction:column;align-items:center;background:#fff;border:3px solid #1d1d1b;border-radius:18px;padding:0 0 8px;overflow:hidden}
+main img{display:block;width:100%;height:auto;aspect-ratio:1;border-bottom:3px solid #1d1d1b;margin-bottom:6px}main span{display:block;padding:0 6px;font-size:1rem;line-height:1.2}
+:focus-visible{outline:5px solid #ea4b45;outline-offset:2px}
+dialog{border:4px solid #1d1d1b;border-radius:22px;padding:12px;background:#fff;width:min(94vw,calc(100dvh - 150px));min-width:min(94vw,300px)}dialog::backdrop{background:#1d1d1bb3}
+dialog img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:12px}h2{font:400 1.6rem Chewy,sans-serif;margin:8px 0}
+nav{display:flex;gap:8px;justify-content:center}nav button{flex:1;min-height:48px;border:3px solid #1d1d1b;border-radius:14px;background:#ffcb3d}nav button:disabled{opacity:.35}
+footer{padding:14px 16px 32px}
+[hidden]{display:none!important}form{max-width:24rem;margin:24px auto;padding:20px;background:#fff;border:3px solid #1d1d1b;border-radius:18px}label{display:block;margin-bottom:10px}input{width:100%;font:inherit;text-align:center;text-transform:uppercase;padding:10px;border:3px solid #1d1d1b;border-radius:12px}form button{margin-top:12px;width:100%;min-height:48px;border:3px solid #1d1d1b;border-radius:14px;background:#ffcb3d}#msg{margin:12px 0 0;min-height:1.5em}</style></head><body>
+<header><h1>Need a color hint?</h1><div id="hello" hidden><p>Tap a picture from <b>The Letter With No Name</b> to see it in color.</p><p>These are only ideas. Purple frogs are welcome too!</p></div></header>
+<form hidden><label for="c">Scan the code at the back of your book, or type the secret code printed under it.</label><input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Open</button><p id="msg" role="status"></p></form>
+<main></main>
+<footer>&copy; 2026 Juniper Puddle</footer><noscript>Please turn on JavaScript to see the pictures.</noscript>
+<dialog aria-labelledby="t"><img id="p" alt="" width="1275" height="1275"><h2 id="t"></h2><nav><button id="b">Back</button><button id="x">Close</button><button id="n">Next</button></nav></dialog>
+<script>
+const $=s=>document.querySelector(s),d=$('dialog'),form=$('form'),id=k=>String(k+1).padStart(2,'0'),big={};let T=[],key,i=0;
+const get=async n=>{const r=await fetch('p/'+n+'.bin');if(!r.ok)throw Error('net');return r.arrayBuffer()};
+const open=async(b,k=key)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));
+const pic=async n=>URL.createObjectURL(new Blob([await open(await get(n))],{type:'image/webp'}));
+async function unlock(code){
+  const c=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c)return ask('');
+  $('#msg').textContent='Opening...';let list;
+  try{list=await get('list')}catch(e){return ask('Could not load the pictures. Please check your internet and try again.')}
+  try{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:300000,salt:Uint8Array.from('13f73f67dc57c65ba64f84539cb747ae'.match(/../g),h=>parseInt(h,16))},m,{name:'AES-GCM',length:256},false,['decrypt']);
+    T=JSON.parse(new TextDecoder().decode(await open(list,k)));key=k}catch(e){return ask('That code did not work. Please check it and try again.')}
+  form.hidden=true;$('#hello').hidden=false;
+  $('main').replaceChildren(...T.map((t,k)=>{const b=document.createElement('button'),m=new Image(420,420),s=document.createElement('span');m.alt='';s.textContent=(k+1)+'. '+t;b.dataset.i=k;b.append(m,s);pic(id(k)+'-small').then(u=>m.src=u,()=>{});return b}))}
+function ask(m){form.hidden=false;$('#msg').textContent=m}
+async function show(k){i=k;const m=$('#p');m.removeAttribute('src');m.alt=T[k]+', in color';$('#t').textContent=(k+1)+'. '+T[k];$('#b').disabled=k==0;$('#n').disabled=k==T.length-1;
+  try{const u=await(big[k]||=pic(id(k)));if(i==k)m.src=u}catch(e){delete big[k];if(i==k)$('#t').textContent='Could not load this picture. Please try again.'}}
+$('main').onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.i);d.showModal()}};
+$('#b').onclick=()=>show(i-1);$('#n').onclick=()=>show(i+1);$('#x').onclick=()=>d.close();d.onclick=e=>{if(e.target==d)d.close()};
+d.onkeydown=e=>{if(e.key=='ArrowRight'&&i<T.length-1)show(i+1);if(e.key=='ArrowLeft'&&i)show(i-1)};
+form.onsubmit=e=>{e.preventDefault();unlock($('#c').value)};
+const start=()=>unlock(decodeURIComponent(location.hash.slice(1)));onhashchange=start;start();
+</script></body></html>
